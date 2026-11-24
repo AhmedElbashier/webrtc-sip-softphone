@@ -1,0 +1,32 @@
+# Softphone lab: Kamailio (SIP over WebSocket proxy) + FreeSWITCH (echo / IVR / tone).
+#   docker compose up -d     then: npm run dev  ->  http://localhost:5173
+#
+# FreeSWITCH runs inside Kamailio's network namespace, so Kamailio reaches it on 127.0.0.1:5080
+# and FreeSWITCH is not reachable from outside except for its RTP ports.
+name: softphone-lab
+
+services:
+  kamailio:
+    image: ghcr.io/kamailio/kamailio:5.8.4-bookworm
+    entrypoint: ["kamailio", "-DD", "-E", "-f", "/etc/kamailio/kamailio.cfg"]
+    volumes:
+      - ./lab/kamailio:/etc/kamailio:ro
+    ports:
+      - "8088:8088/tcp"                 # SIP over WebSocket: ws://localhost:8088
+      - "5060:5060/udp"                 # plain SIP (SIPp, desk softphones)
+      - "16384-16404:16384-16404/udp"   # FreeSWITCH RTP / DTLS-SRTP media
+    restart: unless-stopped
+
+  freeswitch:
+    image: safarov/freeswitch:1.10.12
+    network_mode: "service:kamailio"
+    environment:
+      EXT_RTP_IP: ${EXT_RTP_IP:-127.0.0.1}   # address the browser sends media to
+    volumes:
+      - ./lab/freeswitch/freeswitch.xml:/etc/freeswitch/freeswitch.xml:ro
+    healthcheck:
+      test: ["CMD", "fs_cli", "-x", "sofia status profile lab"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
