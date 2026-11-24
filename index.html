@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebRTC SIP Softphone</title>
+    <link rel="stylesheet" href="/src/ui/styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">☎</span>
+          <div>
+            <h1>WebRTC SIP Softphone</h1>
+            <p class="sub">JsSIP over WebSocket · Kamailio · FreeSWITCH</p>
+          </div>
+        </div>
+        <span id="reg-status" class="pill pill-disconnected" data-testid="reg-status">Disconnected</span>
+      </header>
+
+      <section class="card settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">Account</h2>
+        <form id="settings-form" novalidate>
+          <label>WebSocket server <input name="wsUri" data-testid="ws-uri" autocomplete="off" /></label>
+          <label>SIP address <input name="sipUri" data-testid="sip-uri" autocomplete="off" /></label>
+          <label>Display name <input name="displayName" autocomplete="off" /></label>
+          <label>Password <input name="password" type="password" autocomplete="off" placeholder="not needed for the lab" /></label>
+          <label>ICE servers <input name="iceServers" autocomplete="off" placeholder="stun:stun.example.org:3478 (optional)" /></label>
+          <label>DTMF
+            <select name="dtmfMode"><option value="RFC2833">RFC 2833 (in media)</option><option value="INFO">SIP INFO</option></select>
+          </label>
+          <p id="settings-error" class="error" role="alert"></p>
+          <div class="row">
+            <button type="submit" class="btn primary" data-testid="connect">Connect</button>
+            <button type="button" id="disconnect" class="btn" data-testid="disconnect">Disconnect</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card phone" aria-labelledby="phone-title">
+        <h2 id="phone-title">Phone</h2>
+        <form id="dial-form" class="dial">
+          <input id="target" data-testid="target" placeholder="Number or sip:user@domain" autocomplete="off" />
+          <button type="submit" class="btn call" data-testid="call">Call</button>
+        </form>
+        <div class="quick">
+          <span>Lab:</span>
+          <button type="button" class="chip" data-dial="9196">9196 echo</button>
+          <button type="button" class="chip" data-dial="5000">5000 IVR</button>
+          <button type="button" class="chip" data-dial="9664">9664 tone</button>
+        </div>
+
+        <div id="call-panel" class="call-panel" data-testid="call-panel" hidden>
+          <div class="call-head">
+            <div>
+              <div id="call-remote" class="remote" data-testid="call-remote"></div>
+              <div id="call-phase" class="phase" data-testid="call-phase"></div>
+            </div>
+            <div id="call-timer" class="timer" data-testid="call-timer">00:00</div>
+          </div>
+          <div class="keypad" id="keypad">
+            <button type="button" data-key="1">1</button><button type="button" data-key="2">2<small>ABC</small></button><button type="button" data-key="3">3<small>DEF</small></button>
+            <button type="button" data-key="4">4<small>GHI</small></button><button type="button" data-key="5">5<small>JKL</small></button><button type="button" data-key="6">6<small>MNO</small></button>
+            <button type="button" data-key="7">7<small>PQRS</small></button><button type="button" data-key="8">8<small>TUV</small></button><button type="button" data-key="9">9<small>WXYZ</small></button>
+            <button type="button" data-key="*">*</button><button type="button" data-key="0">0</button><button type="button" data-key="#">#</button>
+          </div>
+          <div id="dtmf-sent" class="dtmf" data-testid="dtmf-sent"></div>
+          <div class="controls">
+            <button type="button" id="answer" class="btn call" data-testid="answer">Answer</button>
+            <button type="button" id="mute" class="btn" data-testid="mute">Mute</button>
+            <button type="button" id="hold" class="btn" data-testid="hold">Hold</button>
+            <button type="button" id="hangup" class="btn danger" data-testid="hangup">Hang up</button>
+          </div>
+          <dl id="stats" class="stats" data-testid="stats"></dl>
+        </div>
+        <audio id="remote-audio" autoplay></audio>
+      </section>
+
+      <section class="card log" aria-labelledby="log-title">
+        <h2 id="log-title">Event log</h2>
+        <ol id="log" data-testid="log"></ol>
+      </section>
+    </main>
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>
