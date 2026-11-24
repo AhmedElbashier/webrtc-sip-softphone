@@ -1,0 +1,35 @@
+{
+  "name": "webrtc-sip-softphone",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser SIP softphone (JsSIP over WebSocket, WebRTC audio) with a docker-compose lab: Kamailio WebSocket proxy + FreeSWITCH echo/IVR.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ahmed Elbashier",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "lab:up": "docker compose up -d",
+    "lab:down": "docker compose down"
+  },
+  "dependencies": {
+    "globals": "^16.5.0",
+    "jssip": "^3.13.9"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.20.5",
+    "eslint": "^9.39.5",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^7.2.0",
+    "vitest": "^3.2.7"
+  }
+}
