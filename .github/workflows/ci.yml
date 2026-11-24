@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  lab-e2e:
+    # Real calls: Chromium (fake mic) -> JsSIP over WebSocket -> Kamailio -> FreeSWITCH.
+    runs-on: ubuntu-latest
+    needs: unit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start the lab
+        run: docker compose up -d --wait
+      - name: Validate Kamailio config
+        run: docker compose exec -T kamailio kamailio -c -f /etc/kamailio/kamailio.cfg
+      - run: npm run test:e2e
+      - name: Lab logs
+        if: always()
+        run: docker compose logs --no-color | tail -n 300
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
