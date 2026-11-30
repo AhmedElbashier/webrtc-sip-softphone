@@ -58,6 +58,19 @@ describe("summarizeStats", () => {
     });
   });
 
+  it("prefers transport.selectedCandidatePairId over other nominated pairs", () => {
+    const restarted = [
+      ...report,
+      { id: "p2", type: "candidate-pair", state: "succeeded", nominated: true, currentRoundTripTime: 0.0801 },
+      { id: "t0", type: "transport", selectedCandidatePairId: "p2" },
+    ];
+    expect(summarizeStats(restarted).rttMs).toBe(80);
+  });
+
+  it("falls back to nominated pair when the transport points at a missing pair", () => {
+    expect(summarizeStats([...report, { id: "t0", type: "transport", selectedCandidatePairId: "gone" }]).rttMs).toBe(13);
+  });
+
   it("is safe on an empty report (call still connecting)", () => {
     expect(summarizeStats([])).toEqual({ codec: undefined, packetsReceived: 0, packetsLost: 0, lossPercent: 0, bytesReceived: 0, bytesSent: 0, jitterMs: undefined, rttMs: undefined });
   });
