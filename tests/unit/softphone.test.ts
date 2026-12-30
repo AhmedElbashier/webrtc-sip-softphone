@@ -142,4 +142,43 @@ describe("Softphone", () => {
     phone.disconnect();
     expect(old.stopped).toBe(true);
   });
+
+  it("ends a live call and resets registration when disconnecting even if the UA emits nothing", () => {
+    registerPhone();
+    phone.call("9196");
+    ua.last!.emit("accepted");
+    expect(phone.current.call?.phase).toBe("active");
+
+    const old = ua;
+    phone.disconnect();
+    expect(old.stopped).toBe(true);
+    expect(old.last!.calls).toContain("terminate");
+    // FakeUA/FakeSession never emit on stop/terminate — Softphone must still clean up.
+    expect(phone.current.registration).toBe("disconnected");
+    expect(phone.current.call).toMatchObject({ phase: "ended", endCause: "Disconnected" });
+
+    registerPhone();
+    expect(() => phone.call("9664")).not.toThrow();
+    expect(phone.current.call?.remote).toBe("9664@lab.local");
+  });
+
+  it("does not overwrite a replacement UA if a subscriber reconnects during disconnect cleanup", () => {
+    registerPhone();
+    phone.call("9196");
+    ua.last!.emit("accepted");
+
+    let reconnected = false;
+    phone.subscribe((s) => {
+      if (reconnected || s.call?.phase !== "ended") return;
+      reconnected = true;
+      phone.connect(settings);
+      ua.emit("connected");
+      ua.emit("registered");
+    });
+
+    phone.disconnect();
+    expect(reconnected).toBe(true);
+    expect(phone.current.registration).toBe("registered");
+    expect(() => phone.call("9664")).not.toThrow();
+  });
 });

@@ -74,10 +74,22 @@ export class Softphone {
 
   disconnect(): void {
     if (!this.ua) return;
+    const call = this.state.call;
+    const liveCallId = call && isCallLive(this.state) ? call.id : null;
     if (this.session && !this.session.isEnded()) this.session.terminate();
     this.ua.stop();
     this.ua = null;
     this.session = null;
+    // UA/session may never emit after stop (dead socket, or a stub that only
+    // tracks start/stop). Ensure call + registration state cannot stay "live".
+    if (liveCallId && isCallLive(this.state)) {
+      this.dispatch({ type: "call/ended", at: this.now(), id: liveCallId, cause: "Disconnected" });
+    }
+    // A subscriber may have called connect() while reacting to the ended call.
+    if (this.ua) return;
+    if (this.state.registration !== "disconnected") {
+      this.dispatch({ type: "transport/disconnected", at: this.now(), reason: "stopped" });
+    }
   }
 
   call(input: string): void {
@@ -150,8 +162,14 @@ export class Softphone {
     session.on("progress", () => this.dispatch({ type: "call/progress", at: at(), id }));
     session.on("accepted", () => this.dispatch({ type: "call/accepted", at: at(), id }));
     session.on("confirmed", () => this.dispatch({ type: "call/accepted", at: at(), id }));
-    session.on("ended", (e: { cause?: string }) => this.dispatch({ type: "call/ended", at: at(), id, cause: e?.cause ?? "Terminated" }));
-    session.on("failed", (e: { cause?: string }) => this.dispatch({ type: "call/failed", at: at(), id, cause: e?.cause ?? "Failed" }));
+    session.on("ended", (e: { cause?: string }) => {
+      if (this.session === session) this.session = null;
+      this.dispatch({ type: "call/ended", at: at(), id, cause: e?.cause ?? "Terminated" });
+    });
+    session.on("failed", (e: { cause?: string }) => {
+      if (this.session === session) this.session = null;
+      this.dispatch({ type: "call/failed", at: at(), id, cause: e?.cause ?? "Failed" });
+    });
     session.on("muted", () => this.dispatch({ type: "call/muted", at: at(), id, muted: true }));
     session.on("unmuted", () => this.dispatch({ type: "call/muted", at: at(), id, muted: false }));
     session.on("hold", () => this.dispatch({ type: "call/held", at: at(), id, held: true }));
