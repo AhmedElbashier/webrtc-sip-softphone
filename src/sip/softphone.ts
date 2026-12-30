@@ -85,6 +85,8 @@ export class Softphone {
     if (liveCallId && isCallLive(this.state)) {
       this.dispatch({ type: "call/ended", at: this.now(), id: liveCallId, cause: "Disconnected" });
     }
+    // A subscriber may have called connect() while reacting to the ended call.
+    if (this.ua) return;
     if (this.state.registration !== "disconnected") {
       this.dispatch({ type: "transport/disconnected", at: this.now(), reason: "stopped" });
     }
